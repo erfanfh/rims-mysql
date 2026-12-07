@@ -45,7 +45,7 @@ CREATE TABLE IF NOT EXISTS profiles (
 
 CREATE TABLE IF NOT EXISTS invites (
   id CHAR(36) NOT NULL PRIMARY KEY,
-  code_hash CHAR(64) NOT NULL UNIQUE,
+  code VARCHAR(5) NOT NULL UNIQUE,
   organization_id CHAR(36) NOT NULL,
   created_by CHAR(36) NULL,
   expires_at DATETIME(3) NOT NULL,

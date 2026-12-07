@@ -1,7 +1,7 @@
 import {NextRequest,NextResponse} from 'next/server';
-import {randomBytes,randomUUID} from 'node:crypto';
+import {randomInt,randomUUID} from 'node:crypto';
 import {z} from 'zod';
-import {requireAdmin,fail,HttpError,shaCode,audit,query,execute,noStore} from '@/lib/server';
+import {requireAdmin,fail,HttpError,audit,query,execute,noStore} from '@/lib/server';
 import {RowDataPacket} from 'mysql2/promise';
 
 const spec=z.object({organizationId:z.string().uuid(),days:z.number().int().min(1).max(90).default(14)});
@@ -38,10 +38,40 @@ export async function GET(req: NextRequest) {
   }
 }
 
+async function generateUniqueInviteCode(maxAttempts = 20): Promise<string> {
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    const num = randomInt(0, 100000);
+    const code = num.toString().padStart(5, '0');
+    const existing = await query<RowDataPacket[]>('SELECT id FROM invites WHERE code = ? LIMIT 1', [code]);
+    if (existing.length === 0) {
+      return code;
+    }
+  }
+  throw new HttpError('امکان تولید کد دعوت یکتا پس از چندین تلاش وجود ندارد. لطفاً بعداً تلاش کنید.', 503);
+}
+
 export async function POST(req:NextRequest){try{
  const {user}=await requireAdmin(req);const b=spec.parse(await req.json());const orgRows=await query<RowDataPacket[]>('SELECT id,name FROM organizations WHERE id=? LIMIT 1',[b.organizationId]);const org=orgRows[0];if(!org)throw new HttpError('سازمان پیدا نشد.',404);
- const inviteCode=randomBytes(18).toString('base64url');const expires=new Date(Date.now()+b.days*86400000);const id=randomUUID();
- await execute('INSERT INTO invites (id,code_hash,organization_id,created_by,expires_at) VALUES (?,?,?,?,?)',[id,shaCode(inviteCode),b.organizationId,user.id,expires]);
+ const expires=new Date(Date.now()+b.days*86400000);const id=randomUUID();
+ let inviteCode: string | null = null;
+ const maxInsertAttempts = 5;
+ for (let attempt = 0; attempt < maxInsertAttempts; attempt++) {
+   const candidate = await generateUniqueInviteCode();
+   try {
+     await execute('INSERT INTO invites (id,code,organization_id,created_by,expires_at) VALUES (?,?,?,?,?)',[id,candidate,b.organizationId,user.id,expires]);
+     inviteCode = candidate;
+     break;
+   } catch (err: any) {
+     // Handle race condition unique constraint violation
+     if (err && (err.code === 'ER_DUP_ENTRY' || err.errno === 1062)) {
+       continue;
+     }
+     throw err;
+   }
+ }
+ if (!inviteCode) {
+   throw new HttpError('امکان تولید و ثبت کد دعوت یکتا وجود ندارد. لطفاً بعداً تلاش کنید.', 503);
+ }
  await audit(null,user.id,'invite_created',id,{organization_id:org.id,expires_at:expires.toISOString()});
  return NextResponse.json({code:inviteCode,organization:org.name,expiresAt:expires.toISOString()},{status:201,headers:{'Cache-Control':'no-store'}});
 }catch(e){if(e instanceof z.ZodError)return NextResponse.json({error:'اطلاعات کد دعوت نامعتبر است.'},{status:400});return fail(e);}}

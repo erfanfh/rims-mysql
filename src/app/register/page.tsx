@@ -13,7 +13,7 @@ export default function Register(){const router=useRouter();const [state,setStat
   name="code"
   form="register-form"
   required
-  minLength={16}
+  minLength={5}
   maxLength={200}
   value={state.code}
   onChange={e => set('code', e.target.value)}
