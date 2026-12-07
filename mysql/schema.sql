@@ -30,7 +30,7 @@ CREATE TABLE IF NOT EXISTS profiles (
   job_title VARCHAR(120) NOT NULL,
   specialization VARCHAR(160) NULL,
   experience_years DECIMAL(5,1) NULL,
-  risk_experience_years DECIMAL(5,1) NULL,
+  education_level VARCHAR(40) NOT NULL,
   erm_familiarity VARCHAR(40) NULL,
   consent_at DATETIME(3) NOT NULL,
   consent_version VARCHAR(30) NOT NULL DEFAULT '1.0',
@@ -39,7 +39,7 @@ CREATE TABLE IF NOT EXISTS profiles (
   CONSTRAINT fk_profiles_organization FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE,
   CONSTRAINT chk_profile_role CHECK (role IN ('respondent','admin')),
   CONSTRAINT chk_profile_experience CHECK (experience_years IS NULL OR experience_years BETWEEN 0 AND 80),
-  CONSTRAINT chk_profile_risk_experience CHECK (risk_experience_years IS NULL OR risk_experience_years BETWEEN 0 AND 80),
+  CONSTRAINT chk_profile_education CHECK (education_level IN ('کارشناسی', 'کارشناسی ارشد', 'دکتری')),
   KEY profiles_org_role (organization_id, role)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

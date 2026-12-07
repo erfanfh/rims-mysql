@@ -5,7 +5,7 @@ export async function GET(req:NextRequest){try{
  await requireAdmin(req);
  const [orgs,people,completed,draft,records,scores]=await Promise.all([
   query<RowDataPacket[]>("SELECT * FROM organizations WHERE name<>? ORDER BY created_at DESC LIMIT 300",['مدیریت پژوهش (سیستمی)']),
-  query<RowDataPacket[]>("SELECT id,full_name,job_title,organization_id,experience_years,risk_experience_years,erm_familiarity,created_at FROM profiles WHERE role='respondent' LIMIT 1000"),
+  query<RowDataPacket[]>("SELECT id,full_name,job_title,organization_id,experience_years,education_level,erm_familiarity,created_at FROM profiles WHERE role='respondent' LIMIT 1000"),
   query<RowDataPacket[]>("SELECT COUNT(*) AS total FROM assessments WHERE status='submitted'"),
   query<RowDataPacket[]>("SELECT COUNT(*) AS total FROM assessments WHERE status='draft'"),
   query<RowDataPacket[]>('SELECT id,organization_id,respondent_id,status,started_at,submitted_at FROM assessments ORDER BY started_at DESC LIMIT 500'),

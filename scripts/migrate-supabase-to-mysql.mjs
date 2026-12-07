@@ -16,7 +16,7 @@ const db=await mysql.createConnection({host:MYSQL_HOST,port:Number(MYSQL_PORT||3
 const tables=['organizations','profiles','invites','dimensions','questions','answer_options','assessments','answers','scoring_rules','dimension_scores','maturity_results','audit_logs'];
 const fields={
  organizations:['id','name','activity_type','construction_sector','size_label','years_active','created_at'],
- profiles:['id','organization_id','role','full_name','job_title','specialization','experience_years','risk_experience_years','erm_familiarity','consent_at','consent_version','created_at'],
+ profiles:['id','organization_id','role','full_name','job_title','specialization','experience_years','education_level','erm_familiarity','consent_at','consent_version','created_at'],
  invites:['id','code_hash','organization_id','created_by','expires_at','used_by','used_at','created_at'],
  dimensions:['key','title','position','weight','item_count'],
  questions:['id','questionnaire_version','position','dimension_key','kind','text','original_number'],
